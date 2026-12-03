@@ -41,12 +41,13 @@ COPY --from=cuda-build /src/tvm/include/ /opt/tvm/include/
 COPY check_image.py check_cuda.py finalize_cuda_provenance.py /opt/tvm/
 # Match NVIDIA's driver discovery/capability contract for real GPU runs. Keep
 # this in the final stage so changes do not rebuild the upstream runtime.
-ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/opt/tvm/lib:/usr/local/cuda/lib64 \
+ENV TVM_CUDA_DRIVER_STUB_DIR=/opt/tvm/cuda-driver-stubs \
+    LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/opt/tvm/lib:/usr/local/cuda/lib64 \
     PATH=/usr/local/nvidia/bin:${PATH} \
     NVIDIA_VISIBLE_DEVICES=all \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
 RUN pip3 install --no-cache-dir --break-system-packages onnx-ir==1.1.0 \
     && python3 /opt/tvm/finalize_cuda_provenance.py \
     && python3 /opt/tvm/check_image.py \
-    && LD_LIBRARY_PATH=/opt/tvm/cuda-driver-stubs:/opt/tvm/lib:/usr/local/cuda/lib64 \
+    && LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:${TVM_CUDA_DRIVER_STUB_DIR}" \
        python3 /opt/tvm/check_cuda.py --require-no-gpu

@@ -56,7 +56,7 @@ and the serve images refuse a model built with another TVM version or commit.
 
 ## Use from DigitalHub CORE
 
-Use `ghcr.io/scc-digitalhub/tvm-toolkit:0.26.0-r2` for the current TVM 0.26.0
+Use `ghcr.io/scc-digitalhub/tvm-toolkit:0.16.1-tvm0.26.0` for the TVM 0.26.0
 toolkit release. The configured default depends on the CORE release. To select
 the image explicitly, set these variables on CORE:
 
@@ -64,7 +64,8 @@ the image explicitly, set these variables on CORE:
 | ---------------------------- | -------------------------- |
 | `RUNTIME_TVM_BUILDER_ONNX`   | `tvm+build`, ONNX models   |
 | `RUNTIME_TVM_BUILDER_TFLITE` | `tvm+build`, TFLite models |
-| `RUNTIME_TVM_COMPILER`       | `tvm+compile`              |
+| `RUNTIME_TVM_COMPILER`       | CPU compilation            |
+| `RUNTIME_TVM_COMPILER_CUDA`  | CUDA compilation           |
 
 Update the Go/Rust serving image to receive request-validation fixes. Existing
 valid models can be reused when the runtime uses the same TVM version and commit
@@ -147,8 +148,9 @@ The image attests `compiled_backends` as
 commits, effective CUDA CMake cache and installed CUDA package versions. The
 sidecar is checked against the inherited runtime and FFI libraries.
 
-Compilation without a GPU requires an explicit opt-in to NVIDIA's driver stub
-through `LD_LIBRARY_PATH`.
+CORE's CUDA Compile launcher adds `TVM_CUDA_DRIVER_STUB_DIR` to the process loader path
+when `benchmark_runs=0` and tuning is off or applying a saved database. For standalone
+offline compilation, append that directory to `LD_LIBRARY_PATH` before starting Python.
 
 The stub is isolated in `/opt/tvm/cuda-driver-stubs/libcuda.so.1` and is absent
 from the default loader path. Keep that path out of GPU execution environments
@@ -182,9 +184,7 @@ CORE's `jetson_orin_cuda` preset uses standard TVM JSON with a nested host:
 For an AMD64 host, use `x86_64-linux-gnu` and the actual GPU's `sm_...` architecture.
 Offline `off`/`apply` compilation needs no GPU measurements; active tuning requires
 real GPU limits from `Target.from_device` and local device access or the existing
-RPC runner. CORE's Run/Task `envs` can supply the explicit stub loader path for
-offline compilation. Select `image` separately from the model target and node
-`profile`; CUDA compilation does not select a serving image or GPU node. The
+RPC runner. CORE selects the toolkit image from the compile target. On Serve, the execution profile can supply the preset. For a placement-only profile, set `target_architecture`. To select an exact Model, pass `so_model_path`. The chosen Model determines the serving image. Override either with `run.image`; select node placement with `profile`. The
 [CUDA guide](https://scc-digitalhub.github.io/docs/0.16/runtimes/tvm/#cuda-fp32-optional)
 contains complete CORE examples and benchmark semantics.
 
@@ -213,12 +213,20 @@ A CORE build containing the publisher update in
 3. Mark the Model `READY`, then write and verify the Run output: `ir_module` for
    build or `compiled_so` for compile.
 
+CORE's completion callback records the IR on the Function after Build and indexes the compiled Model by Run after Compile. Serve uses that index to select a version for the requested target.
+
 Upload or file-indexing failures attempt to mark the Model `ERROR`. A Run-output
-failure leaves the Model `READY` and reports an error. This lifecycle requires a
+failure leaves the Model `READY`. Restarting the same Run reuses that Model and records the missing output without uploading the files again. This lifecycle requires a
 CORE build containing the publisher update; changing the toolkit image alone does
 not update the mounted scripts.
 
 ## Versions
+
+Check the resolver and tag guard against the other two release checkouts before changing an image workflow:
+
+```sh
+./check-release-scripts.sh ../digitalhub-tvm-rust ../digitalhub-serverless
+```
 
 Image tags include the project release and Apache TVM version, for example
 `tvm-toolkit:0.16.1-tvm0.26.0`. Each architecture also gets its own tag, with an
