@@ -56,7 +56,7 @@ and the serve images refuse a model built with another TVM version or commit.
 
 ## Use from DigitalHub CORE
 
-Use `ghcr.io/scc-digitalhub/tvm-toolkit:0.16.1-tvm0.26.0` for the TVM 0.26.0
+Use `ghcr.io/scc-digitalhub/tvm-toolkit:0.16.2-tvm0.26.0` for the TVM 0.26.0
 toolkit release. The configured default depends on the CORE release. To select
 the image explicitly, set these variables on CORE:
 
@@ -229,7 +229,7 @@ Check the resolver and tag guard against the other two release checkouts before 
 ```
 
 Image tags include the project release and Apache TVM version, for example
-`tvm-toolkit:0.16.1-tvm0.26.0`. Each architecture also gets its own tag, with an
+`tvm-toolkit:0.16.2-tvm0.26.0`. Each architecture also gets its own tag, with an
 `-amd64` or `-arm64` suffix. A new toolkit release can keep the same TVM version.
 Previously published tags such as `0.26.0-r2` remain unchanged.
 
@@ -254,7 +254,7 @@ To publish an existing source tag using the release workflow on `main`:
 gh workflow run tvm-toolkit-image.yml \
   --repo scc-digitalhub/digitalhub-tvm-toolkit \
   --ref main \
-  -f release_tag=0.16.1 -f publish=true
+  -f release_tag=0.16.2 -f publish=true
 ```
 
 The source tag must include `release-images.json`, which pins TVM and TVM-FFI.
@@ -334,7 +334,7 @@ image from the same release as its base.
 
 ## Project releases and image tags
 
-A project Git tag such as `0.16.1` identifies this repository's source release.
+A project Git tag such as `0.16.2` identifies this repository's source release.
 It is independent of Apache TVM (`0.26.0`) and CUDA (`13.2.1`). The supported
 TVM/FFI commits and dependency versions are recorded in `release-images.json`.
 Changing CUDA requires updating and validating its pinned build recipes as well.
@@ -343,8 +343,8 @@ Pushing a project tag `X.Y.Z` starts `tvm-toolkit-image.yml`. It builds CPU and 
 images from the exact source tag and generates these tags automatically:
 
 ```text
-ghcr.io/scc-digitalhub/tvm-toolkit:0.16.1-tvm0.26.0
-ghcr.io/scc-digitalhub/tvm-toolkit:0.16.1-tvm0.26.0-cuda13.2.1
+ghcr.io/scc-digitalhub/tvm-toolkit:0.16.2-tvm0.26.0
+ghcr.io/scc-digitalhub/tvm-toolkit:0.16.2-tvm0.26.0-cuda13.2.1
 ```
 
 Each tag is a multi-architecture index. Individual images have `-amd64` and
@@ -362,7 +362,7 @@ dependency configuration:
 
 ```bash
 gh workflow run tvm-toolkit-image.yml --ref main \
-  -f release_tag=0.16.1 -f publish=true
+  -f release_tag=0.16.2 -f publish=true
 ```
 
 The workflow recipe is taken from the selected ref; the source is resolved from
