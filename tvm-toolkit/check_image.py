@@ -44,9 +44,11 @@ if "cuda" in backends:
     assert not any("stubs" in path for path in loader_paths), loader_paths
     assert os.environ["NVIDIA_DRIVER_CAPABILITIES"] == "compute,utility"
 assert set(provenance["libraries"]) == required_libraries, provenance["libraries"]
-assert {path.name for path in Path("/opt/tvm/lib").glob("*.so")} == required_libraries
-for library in Path("/opt/tvm/lib").glob("*.so"):
-    assert hashlib.sha256(library.read_bytes()).hexdigest() == provenance["libraries"][library.name], library.name
+libraries = {path.name: path for path in Path("/opt/tvm/lib").glob("*.so")}
+assert libraries.keys() == required_libraries
+for name, library in libraries.items():
+    with library.open("rb") as source:
+        assert hashlib.file_digest(source, "sha256").hexdigest() == provenance["libraries"][name], name
 
 loaded = {
     line.split()[-1]
